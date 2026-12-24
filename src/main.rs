@@ -62,10 +62,7 @@ impl Selection {
             id: self.id,
             name: self.text.clone()?,
             description: "Home Assistant · Enter to send".into(),
-            keywords: None,
-            icon: None,
-            exec: None,
-            window: None,
+            ..Default::default()
         })
     }
 
@@ -78,26 +75,34 @@ impl Selection {
 }
 
 fn main() -> io::Result<ExitCode> {
-    let mut args = std::env::args().skip(1).peekable();
-    if args.peek().is_some() {
-        let input = args.collect::<Vec<_>>().join(" ");
-        if input.trim().is_empty() || input.starts_with('-') {
-            return Err(io::Error::other(
-                "Usage: pop-launcher-home-assistant 'question or command'",
-            ));
-        }
-        return match homeassistant::ask(input.trim()) {
-            Ok(answer) => {
-                println!("{answer}");
-                Ok(ExitCode::SUCCESS)
-            }
-            Err(reason) => {
-                eprintln!("{reason}");
-                Ok(ExitCode::FAILURE)
-            }
-        };
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.is_empty() {
+        run_launcher()?;
+        Ok(ExitCode::SUCCESS)
+    } else {
+        run_cli(&args.join(" "))
     }
+}
 
+fn run_cli(input: &str) -> io::Result<ExitCode> {
+    if input.trim().is_empty() || input.starts_with('-') {
+        return Err(io::Error::other(
+            "Usage: pop-launcher-home-assistant 'question or command'",
+        ));
+    }
+    match homeassistant::ask(input.trim()) {
+        Ok(answer) => {
+            println!("{answer}");
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(reason) => {
+            eprintln!("{reason}");
+            Ok(ExitCode::FAILURE)
+        }
+    }
+}
+
+fn run_launcher() -> io::Result<()> {
     let mut selection = Selection::default();
     for line in io::stdin().lock().lines() {
         match serde_json::from_str::<Request>(&line?)? {
@@ -110,9 +115,10 @@ fn main() -> io::Result<ExitCode> {
             Request::Activate(id) => {
                 if let Some(text) = selection.activate(id) {
                     send(PluginResponse::Close)?;
-                    match homeassistant::ask(&text) {
-                        Ok(answer) => notify(&answer)?,
-                        Err(reason) => notify(&format!("Assist error: {reason}"))?,
+                    let message = homeassistant::ask(&text)
+                        .unwrap_or_else(|reason| format!("Assist error: {reason}"));
+                    if let Err(error) = notify(&message) {
+                        eprintln!("Home Assistant notification failed: {error}");
                     }
                 }
             }
@@ -121,7 +127,7 @@ fn main() -> io::Result<ExitCode> {
             _ => {}
         }
     }
-    Ok(ExitCode::SUCCESS)
+    Ok(())
 }
 
 #[test]

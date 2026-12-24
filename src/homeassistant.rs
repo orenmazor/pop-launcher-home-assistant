@@ -24,7 +24,11 @@ impl Config {
             .ok_or("No configuration directory")?;
         let bytes = fs::read(base.join("pop-launcher-home-assistant/config.json"))
             .map_err(|_| "Cannot read pop-launcher-home-assistant/config.json")?;
-        let config: Self = serde_json::from_slice(&bytes).map_err(|_| "Invalid config.json")?;
+        Self::parse(&bytes)
+    }
+
+    fn parse(bytes: &[u8]) -> Result<Self, &'static str> {
+        let config: Self = serde_json::from_slice(bytes).map_err(|_| "Invalid config.json")?;
         if !config.url.starts_with("https://") || !config.token_ref.starts_with("op://") {
             return Err("Expected an HTTPS URL and a 1Password reference");
         }
@@ -141,6 +145,19 @@ fn speech(data: &Value) -> Result<String, String> {
         )),
         _ => Err("Unexpected Assist response. Check Home Assistant before retrying.".into()),
     }
+}
+
+#[test]
+fn config_requires_https_and_a_secret_reference() {
+    let parse = |url: &str, token_ref: &str| {
+        let config = json!({"url": url, "account": "example", "token_ref": token_ref});
+        Config::parse(config.to_string().as_bytes())
+    };
+    let reference = "op://vault/item/password";
+    assert!(parse("https://ha.example.org", reference).is_ok());
+    assert!(parse("http://ha.example.org", reference).is_err());
+    assert!(parse("https://ha.example.org", "plaintext").is_err());
+    assert!(Config::parse(b"not json").is_err());
 }
 
 #[test]

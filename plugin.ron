@@ -1,0 +1,12 @@
+(
+    name: "Home Assistant",
+    description: "Ask Home Assistant: ha what time is it?",
+    query: (
+        regex: "^ha .*$",
+        help: "ha ",
+        isolate: true,
+    ),
+    bin: (path: "pop-launcher-home-assistant"),
+    icon: Name("go-home"),
+    history: false,
+)

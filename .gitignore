@@ -1,0 +1,23 @@
+# Cargo builds and local audit artifacts. Commit Cargo.lock for this binary.
+/target/
+
+# Local launcher configuration and credentials
+config.json
+config.local.json
+.env
+.env.*
+!.env.example
+*.token
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+.netrc
+.curlrc
+
+# Editor backups and local diagnostics
+*.log
+*.swp
+*~
+.DS_Store

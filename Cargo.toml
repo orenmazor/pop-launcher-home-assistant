@@ -1,0 +1,13 @@
+[package]
+name = "pop-launcher-home-assistant"
+version = "0.1.0"
+edition = "2024"
+description = "Send natural language commands to Home Assistant Assist from COSMIC Launcher"
+license = "MIT"
+repository = "https://github.com/orenmazor/pop-launcher-home-assistant"
+publish = false
+
+[dependencies]
+pop-launcher = "1.2.7"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
